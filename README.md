@@ -17,3 +17,8 @@ Na aba Actions, execute **Build Android APK** e baixe o artefato **CineJunto-APK
 - A sala tem minutagem, barra de progresso e saltos de 10 segundos pelo anfitrião.
 - A conversa por voz é opcional; o microfone só liga após autorização do sistema. O usuário pode silenciar a si mesmo e outras vozes localmente. A chamada é encerrada quando o app sai do primeiro plano.
 - Requer CineJunto VM v6 para voz. O player é atualizado pela página web.
+
+## Câmeras (v1.3)
+- O anfitrião pode solicitar até quatro câmeras. Cada participante precisa aceitar explicitamente e autorizar a câmera no Android; também pode recusar e desligar a transmissão a qualquer momento.
+- As imagens seguem via WebRTC somente ao anfitrião, sem áudio, gravação ou visualização por convidados. A câmera para ao sair do aplicativo ou se a conexão de sinalização for perdida.
+- Requer VM v7. A voz da sala continua independente.
