@@ -12,3 +12,8 @@ Na aba Actions, execute **Build Android APK** e baixe o artefato **CineJunto-APK
 - Não é transmissão instantânea: há download local e upload para a VM. O arquivo original é mantido nesta etapa; a VM pode converter formatos incompatíveis.
 - Não suporta páginas de streaming, DRM, HLS ou links que dependam da sessão de outro aplicativo. Compartilhe somente conteúdo autorizado.
 - A senha do anfitrião e a recuperação de salas continuam sendo administradas pelo servidor, não pelo aplicativo.
+
+## Voz e player (v1.2)
+- A sala tem minutagem, barra de progresso e saltos de 10 segundos pelo anfitrião.
+- A conversa por voz é opcional; o microfone só liga após autorização do sistema. O usuário pode silenciar a si mesmo e outras vozes localmente. A chamada é encerrada quando o app sai do primeiro plano.
+- Requer CineJunto VM v6 para voz. O player é atualizado pela página web.

@@ -1,6 +1,8 @@
 package br.com.cinejunto.app;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.app.AlertDialog;
 import android.content.*;
 import android.database.Cursor;
@@ -20,10 +22,11 @@ import java.util.regex.*;
 
 public final class MainActivity extends Activity {
  private static final String HOME="https://cinejunto-vm.vercel.app";
- private static final int CHOOSE=51;
+ private static final int CHOOSE=51, MIC_PERMISSION=52;
  private static final long MAX=10L*1024*1024*1024;
  private FrameLayout root; private LinearLayout body, toolbar; private TextView info; private WebView web; private View fullscreen;
  private WebChromeClient.CustomViewCallback fullCallback; private ValueCallback<Uri[]> fileCallback;
+ private PermissionRequest pendingMicRequest;
  private SharedPreferences prefs; private final AtomicBoolean importing=new AtomicBoolean(false), cancelled=new AtomicBoolean(false);
  private boolean allowed(Uri u){return u!=null&&"https".equals(u.getScheme())&&"cinejunto-vm.vercel.app".equals(u.getHost())&&u.getPort()==-1;}
  private boolean https(String s){try{Uri u=Uri.parse(s);return "https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443);}catch(Exception e){return false;}}
@@ -44,6 +47,16 @@ public final class MainActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);
   web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return r.isForMainFrame()&&!allowed(r.getUrl());}});
   web.setWebChromeClient(new WebChromeClient(){
+   @Override public void onPermissionRequest(PermissionRequest request){
+    runOnUiThread(()->{
+     String[] resources=request.getResources();
+     if(!allowed(request.getOrigin())||web==null||!allowed(Uri.parse(web.getUrl()==null?"":web.getUrl()))||resources.length!=1||!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0])){request.deny();return;}
+     if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});return;}
+     if(pendingMicRequest!=null){request.deny();return;}
+     pendingMicRequest=request;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC_PERMISSION);
+    });
+   }
+   @Override public void onPermissionRequestCanceled(PermissionRequest request){runOnUiThread(()->{if(pendingMicRequest==request)pendingMicRequest=null;});}
    @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
     if(fileCallback!=null)fileCallback.onReceiveValue(null);fileCallback=cb;
     if(prepared()!=null)new AlertDialog.Builder(MainActivity.this).setTitle("Enviar vídeo à sala").setItems(new String[]{"Usar vídeo importado","Escolher outro arquivo"},(d,i)->{if(i==0)deliver();else choose();}).setOnCancelListener(d->clearCallback()).show();else choose();return true;
@@ -103,5 +116,13 @@ public final class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);Uri u=i.getData();if(allowed(u))web.loadUrl(u.toString());else handle(i);}
  @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);web.saveState(out);}
  @Override public void onBackPressed(){if(fullscreen!=null)exitFullscreen();else if(web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){clearCallback();cancelled.set(true);if(web!=null){body.removeView(web);web.destroy();}super.onDestroy();}
+ @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(request,permissions,results);
+  if(request==MIC_PERMISSION&&pendingMicRequest!=null){
+   PermissionRequest p=pendingMicRequest;pendingMicRequest=null;
+   if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED&&web!=null&&allowed(p.getOrigin())&&allowed(Uri.parse(web.getUrl()==null?"":web.getUrl())))p.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else p.deny();
+  }
+ }
+ @Override protected void onStop(){if(web!=null)web.evaluateJavascript("if(window.cineVoiceStop)window.cineVoiceStop()",null);super.onStop();}
+ @Override protected void onDestroy(){if(pendingMicRequest!=null){pendingMicRequest.deny();pendingMicRequest=null;}clearCallback();cancelled.set(true);if(web!=null){body.removeView(web);web.destroy();}super.onDestroy();}
 }
